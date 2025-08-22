@@ -1,14 +1,15 @@
 import loadSecret from "@config/secret_loader.js";
+import { Request } from "express";
 import { expressjwt } from "express-jwt";
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+import { ACCESS_COOKIE_NAME, AccessTokenCookie } from "./authController.js";
 
 const GOOGLE_OAUTH_CLIENT_ID = loadSecret("GOOGLE_OAUTH_CLIENT_ID");
 const GOOGLE_OAUTH_CLIENT_SECRET = loadSecret("GOOGLE_OAUTH_CLIENT_SECRET");
 const GOOGLE_CALLBACK_URL = "/auth/google/callback";
 
 export const ACCESS_SIGN = loadSecret("JWT_ACCESS_SIGN");
-export const REFRESH_SIGN = loadSecret("JWT_REFRESH_SIGN");
 
 passport.use(
   new GoogleStrategy(
@@ -33,9 +34,10 @@ passport.use(
 export const authenticateApi = expressjwt({
   secret: ACCESS_SIGN,
   algorithms: ["HS256"],
+  getToken: getAccessToken,
 });
 
-export const authenticateRefresh = expressjwt({
-  secret: REFRESH_SIGN,
-  algorithms: ["HS256"],
-});
+function getAccessToken(req: Request): string | undefined {
+  const cookie = AccessTokenCookie.safeParse(req.cookies[ACCESS_COOKIE_NAME]);
+  return cookie.data?.token;
+}

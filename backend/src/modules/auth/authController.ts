@@ -1,20 +1,19 @@
 import makeLogger from "@config/logger.js";
-import {
-  CookieOptions,
-  NextFunction,
-  Request,
-  RequestHandler,
-  Response,
-} from "express";
+import { NextFunction, Request, RequestHandler, Response } from "express";
 import passport from "passport";
 import jwt from "jsonwebtoken";
-import { ACCESS_SIGN, REFRESH_SIGN } from "./authMiddleware.js";
+import { ACCESS_SIGN } from "./authMiddleware.js";
+import z from "zod";
 
-const ACCESS_COOKIE_NAME = "accessToken";
-const ACCESS_EXPIRE_TIME_SECS = 60 * 60 * 12; // 12 hours
+export const ACCESS_COOKIE_NAME = "accessToken";
+const ACCESS_EXPIRE_TIME_SECS = 60 * 60 * 24 * 30; // 30 days
 
-const REFRESH_COOKIE_NAME = "refreshToken";
-const REFRESH_EXPIRE_TIME_SECS = 60 * 60 * 24 * 15; // 15 days
+export const AccessTokenCookie = z.object({
+  type: z.literal(["api"]),
+  token: z.string(),
+});
+
+export type AccessTokenCookieSchema = z.infer<typeof AccessTokenCookie>;
 
 const authLogger = makeLogger({ moduleName: "auth", level: "info" });
 
@@ -33,13 +32,6 @@ export function google(req: Request, res: Response, next: NextFunction) {
 }
 
 export function google_callback(req: Request, res: Response) {
-  const SECURE_COOKIE_OPT: CookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV !== "development",
-    sameSite: "strict",
-    domain: process.env.COOKIE_DOMAIN,
-  };
-
   const user = req.user;
   const platform = req.query.state;
   if (user === undefined || (platform !== "web" && platform !== "app")) {
@@ -47,25 +39,26 @@ export function google_callback(req: Request, res: Response) {
     return res.status(500).send();
   }
 
-  const accessToken = jwt.sign(user, ACCESS_SIGN, {
+  const token = jwt.sign(user, ACCESS_SIGN, {
     expiresIn: ACCESS_EXPIRE_TIME_SECS,
-  });
-  const refreshToken = jwt.sign({ id: user.id }, REFRESH_SIGN, {
-    expiresIn: REFRESH_EXPIRE_TIME_SECS,
   });
 
   if (platform === "web") {
+    const cookie: AccessTokenCookieSchema = {
+      type: "api",
+      token,
+    };
+
     res
-      .cookie(ACCESS_COOKIE_NAME, accessToken, {
-        ...SECURE_COOKIE_OPT,
+      .cookie(ACCESS_COOKIE_NAME, cookie, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV !== "development",
+        sameSite: "strict",
+        domain: process.env.COOKIE_DOMAIN,
         maxAge: ACCESS_EXPIRE_TIME_SECS * 1000,
-      })
-      .cookie(REFRESH_COOKIE_NAME, refreshToken, {
-        ...SECURE_COOKIE_OPT,
-        maxAge: REFRESH_EXPIRE_TIME_SECS * 1000,
       })
       .send();
   } else {
-    res.send({ accessToken, refreshToken });
+    res.send({ accessToken: token });
   }
 }
