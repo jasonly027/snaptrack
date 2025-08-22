@@ -3,7 +3,7 @@ import { Request } from "express";
 import { expressjwt } from "express-jwt";
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
-import { ACCESS_COOKIE_NAME, AccessTokenCookie } from "./authController.js";
+import { ACCESS_COOKIE_NAME } from "./authController.js";
 
 const GOOGLE_OAUTH_CLIENT_ID = loadSecret("GOOGLE_OAUTH_CLIENT_ID");
 const GOOGLE_OAUTH_CLIENT_SECRET = loadSecret("GOOGLE_OAUTH_CLIENT_SECRET");
@@ -38,6 +38,15 @@ export const authenticateApi = expressjwt({
 });
 
 function getAccessToken(req: Request): string | undefined {
-  const cookie = AccessTokenCookie.safeParse(req.cookies[ACCESS_COOKIE_NAME]);
-  return cookie.data?.token;
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === "string" && authHeader.startsWith("Bearer")) {
+    return authHeader.slice(7).trim();
+  }
+
+  const authCookie = req.cookies[ACCESS_COOKIE_NAME] as unknown;
+  if (typeof authCookie === "string") {
+    return authCookie;
+  }
+
+  return undefined;
 }

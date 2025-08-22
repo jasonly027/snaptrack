@@ -3,17 +3,9 @@ import { NextFunction, Request, RequestHandler, Response } from "express";
 import passport from "passport";
 import jwt from "jsonwebtoken";
 import { ACCESS_SIGN } from "./authMiddleware.js";
-import z from "zod";
 
 export const ACCESS_COOKIE_NAME = "accessToken";
 const ACCESS_EXPIRE_TIME_SECS = 60 * 60 * 24 * 30; // 30 days
-
-export const AccessTokenCookie = z.object({
-  type: z.literal(["api"]),
-  token: z.string(),
-});
-
-export type AccessTokenCookieSchema = z.infer<typeof AccessTokenCookie>;
 
 const authLogger = makeLogger({ moduleName: "auth", level: "info" });
 
@@ -44,13 +36,8 @@ export function google_callback(req: Request, res: Response) {
   });
 
   if (platform === "web") {
-    const cookie: AccessTokenCookieSchema = {
-      type: "api",
-      token,
-    };
-
     res
-      .cookie(ACCESS_COOKIE_NAME, cookie, {
+      .cookie(ACCESS_COOKIE_NAME, token, {
         httpOnly: true,
         secure: process.env.NODE_ENV !== "development",
         sameSite: "strict",
