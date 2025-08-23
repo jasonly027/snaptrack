@@ -22,8 +22,8 @@ passport.use(
     function verify(_accessToken, _refreshToken, profile, cb) {
       const user = {
         id: profile.id,
-        first_name: profile.name?.givenName,
-        last_name: profile.name?.familyName,
+        first_name: profile.name?.givenName ?? null,
+        last_name: profile.name?.familyName ?? null,
       };
 
       createUser(user)

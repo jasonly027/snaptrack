@@ -8,11 +8,7 @@ export async function createUser({
   id,
   first_name,
   last_name,
-}: {
-  id: string;
-  first_name?: string;
-  last_name?: string;
-}) {
+}: Omit<User, "created_at">) {
   try {
     await db.query(
       "INSERT INTO users(id, first_name, last_name) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
