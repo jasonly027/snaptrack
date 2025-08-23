@@ -1,10 +1,9 @@
+import { User as UserModel } from "@module/users/userModel.ts";
+
 declare global {
   namespace Express {
-    interface User {
-      id: string;
-      first_name?: string;
-      last_name?: string;
-    }
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+    interface User extends UserModel {}
   }
 }
 

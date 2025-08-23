@@ -2,6 +2,7 @@ services:
   db:
     image: postgres:17.5-alpine3.22
     environment:
+      - POSTGRES_USER=snaptrack
       - POSTGRES_PASSWORD=password
     ports:
       - "5432:5432"

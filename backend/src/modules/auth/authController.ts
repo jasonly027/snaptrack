@@ -3,11 +3,13 @@ import { NextFunction, Request, RequestHandler, Response } from "express";
 import passport from "passport";
 import jwt from "jsonwebtoken";
 import { ACCESS_SIGN } from "./authMiddleware.js";
+import loadSecret from "@config/secret_loader.js";
 
 export const ACCESS_COOKIE_NAME = "accessToken";
 const ACCESS_EXPIRE_TIME_SECS = 60 * 60 * 24 * 30; // 30 days
+const COOKIE_DOMAIN = loadSecret("COOKIE_DOMAIN");
 
-const authLogger = makeLogger({ moduleName: "auth", level: "info" });
+export const authLogger = makeLogger({ moduleName: "auth", level: "info" });
 
 export function google(req: Request, res: Response, next: NextFunction) {
   const platform = req.query.platform;
@@ -41,7 +43,7 @@ export function google_callback(req: Request, res: Response) {
         httpOnly: true,
         secure: process.env.NODE_ENV !== "development",
         sameSite: "strict",
-        domain: process.env.COOKIE_DOMAIN,
+        domain: COOKIE_DOMAIN,
         maxAge: ACCESS_EXPIRE_TIME_SECS * 1000,
       })
       .send();
